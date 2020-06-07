@@ -25,7 +25,6 @@ true false
 Kantan only specifies line comments, which have to start with `//` and reach until the next new line character.
 
 == Grammar
-=== Statements
 ----
 Module = { TopLevelStatement };
 TopLevelStatement = FunctionDefinition | TypeDeclaration | ImportStatement;
