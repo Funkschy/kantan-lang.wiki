@@ -1,0 +1,85 @@
+= Kantan Specification
+:icons: font
+:icon-set: fa
+:source-highlighter: rouge
+:toc:
+
+== Introduction
+This is the reference for the Kantan programming language.
+
+Kantan is a system programming language with the goal of being a modernized version of C. The language is primarily designed for C programmers who want the advancements in programming language design of the last few decades in their language.
+
+== Lexical elements
+=== Keywords
+The following keywords cannot be used as identifiers.
+----
+let if else import def while new delete return type struct as extern sizeof for
+----
+
+The following keywords are treated in a special way, but are context sensitive
+and therefore usable as identifiers.
+----
+true false null
+----
+=== Comments
+Kantan only specifies line comments, which have to start with `//` and reach until the next new line character.
+
+== Grammar
+=== Statements
+----
+Module = { TopLevelStatement };
+TopLevelStatement = FunctionDefinition | TypeDeclaration | ImportStatement;
+
+Statement = CompoundStatement | SimpleStatement ";";
+CompoundStatement = IfStmt | BlockStmt | WhileStmt | ForStmt;
+IfStmt = "if" Expression BlockStmt { "else" (IfStmt | BlockStmt) };
+WhileStmt = "while" Expression BlockStmt;
+ForStmt = "for" { SimpleStatement } ";" Expression ";" { SimpleStatement };
+BlockStmt = "{" { Statement } "}";
+
+SimpleStatement = VarDeclStatement | DeleteStatement | ReturnStatement | ExpressionStatement;
+VarDeclStatement = "let" Identifier { ":" TypeIdentifier } "=" Expression;
+DeleteStatement = "delete" Expression;
+ReturnStatement = "return" Expression;
+ExpressionStatement = Expression;
+
+TypeIdentifier = Identifier | "*" TypeIdentifier;
+
+FunctionDefinition = ExternDefinition | NormalDefinition;
+NormalDefinition = FunctionSignature BlockStmt;
+ExternDefinition = "extern" FunctionDefinition ";";
+FunctionSignature = "def" Identifier "(" [ ParameterList ] ")" [":" TypeIdentifier ];
+ParameterList = Parameter { "," Parameter };
+Parameter = Identifier ":" TypeIdentifier;
+
+TypeDeclaration = "type" Identifier StructDeclaration;
+StructDeclaration = "struct" Identifier "{" [ FieldList ] "}";
+FieldList = Field { "," Field };
+Field = Identifier ":" TypeIdentifier ;
+
+ImportStatement = "import" StringLiteral ";";
+
+Expression = Assignment | LogicOr;
+Assignment = Expression "=" Expression;
+LogicOr = LogicAnd { "||" LogicAnd };
+LogicAnd = Equality { "&&" Equality };
+Equality = Comparison { ("==" | "!=") Comparison };
+Comparison = Addition { ("<" | "<=" | ">=" | ">") Addition };
+Addition = Multiplication { ("+" | "-") Multiplication };
+Multiplication = Unary { ("*" | "/") Unary };
+Unary = ("!" | "-" | "*" | "&") Unary | Call;
+Call = Unit { "(" [ Arguments ] ")" | "." Identifier };
+Unit = "true" | "false" | "null" | NumberLiteral | StringLiteral | CharLiteral | "(" Expression ")";
+
+Arguments = Expression { "," Arguments };
+
+Identifier = Letter { Letter | Digit | "_" };
+Letter = "a".."z" | "A".."Z";
+Digit = "0".."9";
+
+StringLiteral = "\"" { Char } "\"";
+CharLiteral = "'" Char "'";
+NumberLiteral = Digit ({ Digit } | [ "." Digit { Digit } ]);
+Char = A single unicode code point;
+
+----
