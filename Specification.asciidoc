@@ -13,13 +13,13 @@ Kantan is a system programming language with the goal of being a modernized vers
 === Keywords
 The following keywords cannot be used as identifiers.
 ----
-let if else import def while new delete return type struct as extern sizeof for
+let if else import def while new delete return type struct as extern sizeof for null
 ----
 
 The following keywords are treated in a special way, but are context sensitive
 and therefore usable as identifiers.
 ----
-true false null
+true false
 ----
 === Comments
 Kantan only specifies line comments, which have to start with `//` and reach until the next new line character.
@@ -69,7 +69,8 @@ Addition = Multiplication { ("+" | "-") Multiplication };
 Multiplication = Unary { ("*" | "/") Unary };
 Unary = ("!" | "-" | "*" | "&") Unary | Call;
 Call = Unit { "(" [ Arguments ] ")" | "." Identifier };
-Unit = "true" | "false" | "null" | NumberLiteral | StringLiteral | CharLiteral | "(" Expression ")";
+Unit = "true" | "false" | "null" | NumberLiteral | StringLiteral | Identifier | CharLiteral 
+| "(" Expression ")" | "sizeof" TypeIdentifier | "new" Expression;
 
 Arguments = Expression { "," Arguments };
 
