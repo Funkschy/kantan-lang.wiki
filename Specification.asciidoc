@@ -13,7 +13,7 @@ Kantan is a system programming language with the goal of being a modernized vers
 === Keywords
 The following keywords cannot be used as identifiers.
 ----
-let if else import def while new delete return type struct as extern sizeof for null
+let if else import def while new delete return type struct enum as extern sizeof for null
 ----
 
 The following keywords are treated in a special way, but are context sensitive
