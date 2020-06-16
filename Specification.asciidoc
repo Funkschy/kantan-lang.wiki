@@ -51,10 +51,14 @@ FunctionSignature = "def" Identifier "(" [ ParameterList ] ")" [":" TypeIdentifi
 ParameterList = Parameter { "," Parameter };
 Parameter = Identifier ":" TypeIdentifier;
 
-TypeDeclaration = "type" Identifier StructDeclaration;
-StructDeclaration = "struct" Identifier "{" [ FieldList ] "}";
+TypeDeclaration = "type" Identifier (StructDeclaration | EnumDeclaration);
+StructDeclaration = "struct" "{" [ FieldList ] "}";
 FieldList = Field { "," Field };
 Field = Identifier ":" TypeIdentifier ;
+
+EnumDeclaration = "enum" "{" [ EnumValueList ] "}";
+EnumValueList = EnumValue { "," EnumValue };
+EnumValue = Identifier;
 
 ImportStatement = "import" StringLiteral ";";
 
@@ -65,11 +69,10 @@ LogicAnd = Equality { "&&" Equality };
 Equality = Comparison { ("==" | "!=") Comparison };
 Comparison = Addition { ("<" | "<=" | ">=" | ">") Addition };
 Addition = Multiplication { ("+" | "-") Multiplication };
-Multiplication = Unary { ("*" | "/") Unary };
+Multiplication = Unary { ("*" | "/" | "%" | "as" ) Unary };
 Unary = ("!" | "-" | "*" | "&") Unary | Call;
 Call = Unit { "(" [ Arguments ] ")" | "." Identifier };
-Unit = "true" | "false" | "null" | NumberLiteral | StringLiteral | Identifier | CharLiteral 
-| "(" Expression ")" | "sizeof" TypeIdentifier | "new" Expression;
+Unit = "true" | "false" | "null" | "undefined" | NumberLiteral | StringLiteral | Identifier | CharLiteral | "(" Expression ")" | "sizeof" TypeIdentifier | "new" Expression;
 
 Arguments = Expression { "," Arguments };
 
