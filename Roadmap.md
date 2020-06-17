@@ -5,4 +5,5 @@ Features planned for Kantan v1.0.0
 * Enums
 * Import aliases
 * Generics
+* Defer
 * Windows support
