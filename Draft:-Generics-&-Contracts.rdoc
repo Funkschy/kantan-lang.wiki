@@ -111,7 +111,7 @@ file "print.kan" {
         let s: string = t.to_string()
     }
 
-    def [T: Display] print(s: []T) {
+    def [T: Print] print(s: []T) {
         for let i = 0; i < s.len; i += 1 {
             s[i].print();
         }
