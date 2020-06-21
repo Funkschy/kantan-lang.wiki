@@ -57,8 +57,9 @@ FieldList = Field { "," Field };
 Field = Identifier ":" TypeIdentifier ;
 
 EnumDeclaration = "enum" "{" [ EnumValueList ] "}";
-EnumValueList = EnumValue { "," EnumValue };
+EnumValueList = EnumValue [ "=" StartValue ] { "," EnumValue };
 EnumValue = Identifier;
+StartValue = LogicOr;
 
 ImportStatement = "import" StringLiteral ";";
 
