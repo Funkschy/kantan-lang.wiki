@@ -64,7 +64,7 @@ StartValue = LogicOr;
 ImportStatement = "import" StringLiteral [ "as" Identifier ] ";";
 
 Expression = Assignment | LogicOr;
-Assignment = Expression "=" Expression;
+Assignment = Expression ("=" | "+=" | "-=" | "*=" | "/=" | "%=") Expression;
 LogicOr = LogicAnd { "||" LogicAnd };
 LogicAnd = Equality { "&&" Equality };
 Equality = Comparison { ("==" | "!=") Comparison };
