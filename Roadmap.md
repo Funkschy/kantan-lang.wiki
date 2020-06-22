@@ -8,3 +8,4 @@ Features planned for Kantan v1.0.0
 * Defer
 * Full compile time code execution
 * Windows support
+* Arrays
