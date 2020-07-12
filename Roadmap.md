@@ -9,3 +9,5 @@ Features planned for Kantan v1.0.0
 * Full compile time code execution
 * Windows support
 * Arrays
+* All number types
+* Bit operations
