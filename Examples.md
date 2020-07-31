@@ -154,8 +154,35 @@ def main(): void {
     let c = *s;
 
     io.printf("%c\n", c );
-    let c: char = 'A';
+    let c: i8 = 'A';
     io.printf("%c\n", c + ' ');
+}
+```
+test/runnable/simple-func-ptr.kan:
+```
+// Outputs:
+// 2
+import "io";
+
+def add(a: i32, b: i32): i32 {
+    return a + b;
+}
+
+def sub(a: i32, b: i32): i32 {
+    return a - b;
+}
+
+def calc(a: i32, b: i32): i32 {
+    let f = &add;
+    let i = f(a, b);
+    f = &sub;
+    return f(i, a);
+}
+
+def main() {
+    let f = &io.printf;
+    f("%d\n", calc(1, 2));
+    return;
 }
 ```
 test/runnable/simple-malloc.kan:
@@ -186,6 +213,249 @@ def main(): void {
     io.printf("%s\n", p.address.street);
 
     free(a);
+}
+```
+test/runnable/for-scope.kan:
+```
+// Outputs:
+// 4
+// 4
+// 4
+import "io";
+
+def main() {
+    for let i = 0; i < 3; i += 1 {
+        let i = 4;
+        io.printf("%d\n", i);
+    }
+}
+```
+test/runnable/continue.kan:
+```
+// Outputs:
+// 0 1
+// 1 0
+// 1 2
+import "io";
+
+def main() {
+    for let j = 0; j < 3; j += 1 {
+        continue;
+        io.printf("test\n");
+    }
+
+    for let i = 0; i < 3; i += 1 {
+        if i == 2 {
+            continue;
+        }
+
+        for let j = 0; j < 3; j += 1 {
+            if (i + j) % 2 == 0 {
+                continue;
+            }
+
+            io.printf("%d %d\n", i, j);
+        }
+
+        let k = 0;
+        while k < 3 {
+            k += 1;
+            continue;
+            io.printf("test\n");
+        }
+    }
+}
+```
+test/runnable/defer-correct-var-scope.kan:
+```
+// Outputs:
+// 1
+// 2
+// 3
+import "io";
+
+def first() {
+    defer io.printf("1\n");
+    let run = true;
+    return;
+}
+
+def second() {
+    defer io.printf("3\n");
+    let x = 3;
+    defer io.printf("2\n");
+    let x = 2;
+}
+
+def main() {
+    first();
+    second();
+}
+```
+test/runnable/shift.kan:
+```
+// Outputs:
+// 388
+// 194
+// 8
+import "io";
+
+def main() {
+    let i: i32 = 'a' << 2;
+    io.printf("%d\n", i);
+    io.printf("%d\n", i >> 1);
+
+    io.printf("%d\n", 1 << 3);
+}
+```
+test/runnable/builder.kan:
+```
+// Outputs:
+// { (null), 2, 3, (null) }
+// { 1, (null), (null), 4 }
+import "io";
+
+type MyComplexType struct {
+    field1: string,
+    field2: string,
+    field3: string,
+    field4: string
+}
+
+def (c: *MyComplexType) print() {
+    io.printf("{ %s, %s, %s, %s }\n", c.field1, c.field2, c.field3, c.field4);
+}
+
+type Builder struct {
+    inner: MyComplexType
+}
+
+def builder(): Builder {
+    return Builder {
+        inner: MyComplexType {
+            field1: null,
+            field2: null,
+            field3: null,
+            field4: null
+        }
+    };
+}
+
+def (b: *Builder) field1(value: string): *Builder {
+    b.inner.field1 = value;
+    return b;
+}
+
+def (b: *Builder) field2(value: string): *Builder {
+    b.inner.field2 = value;
+    return b;
+}
+
+def (b: *Builder) field3(value: string): *Builder {
+    b.inner.field3 = value;
+    return b;
+}
+
+def (b: *Builder) field4(value: string): *Builder {
+    b.inner.field4 = value;
+    return b;
+}
+
+type CopyBuilder struct {
+    inner: MyComplexType
+}
+
+def copy_builder(): CopyBuilder {
+    return CopyBuilder {
+        inner: MyComplexType {
+            field1: null,
+            field2: null,
+            field3: null,
+            field4: null
+        }
+    };
+}
+
+def (b: CopyBuilder) field1(value: string): CopyBuilder {
+    b.inner.field1 = value;
+    return b;
+}
+
+def (b: CopyBuilder) field2(value: string): CopyBuilder {
+    b.inner.field2 = value;
+    return b;
+}
+
+def (b: CopyBuilder) field3(value: string): CopyBuilder {
+    b.inner.field3 = value;
+    return b;
+}
+
+def (b: CopyBuilder) field4(value: string): CopyBuilder {
+    b.inner.field4 = value;
+    return b;
+}
+
+def main() {
+    builder().field3("3").field2("2").inner.print();
+    copy_builder().field1("1").field4("4").inner.print();
+}
+```
+test/runnable/float_int_cast.kan:
+```
+// Outputs:
+// 1
+// 1
+// 1
+// 3
+import "io";
+
+def main() {
+    let f = 3.14;
+    let i = f as i32;
+    io.printf("%d\n", i == 3);
+
+    let x = i as f32 + 0.14;
+    io.printf("%d\n", (x - f) < 0.001);
+
+    let x = x as f64;
+    io.printf("%d\n", x - (f as f64) < 0.001);
+    io.printf("%d\n", x as i16);
+}
+```
+test/runnable/struct-assign.kan:
+```
+// Outputs:
+// 21
+// 1
+import "io";
+
+type Struct struct {
+    i: i32
+}
+
+def main() {
+    let s = Struct { i: 42 };
+    io.printf("%d\n", s.i /= 2);
+    io.printf("%d\n", s.i %= 2);
+}
+```
+test/runnable/euler1.kan:
+```
+// Outputs:
+// 233168
+import "io";
+
+def main() {
+    let lim = 1000;
+    let sum = 0;
+    for let i = 0; i < lim; i = i + 1{
+        if i % 3 == 0 || i % 5 == 0 {
+            sum = sum + i;
+        }
+    }
+
+    io.printf("%d\n", sum);
 }
 ```
 test/runnable/void-ptr-cast.kan:
@@ -236,10 +506,19 @@ test/runnable/enums.kan:
 // 1
 // 1
 // 1
+// 2
+// 3
+// 4
+// 1
+// 3 3
 import "io";
 
 type MyEnum enum {
     First, Second, Third
+}
+
+type WithInit enum {
+    First = 2, Second, Third
 }
 
 def main() {
@@ -257,6 +536,13 @@ def main() {
     io.printf("%d\n", x <= MyEnum.Second);
     io.printf("%d\n", x <= MyEnum.Third);
     io.printf("%d\n", x != MyEnum.Third);
+
+    io.printf("%d\n", WithInit.First);
+    io.printf("%d\n", WithInit.Second);
+    io.printf("%d\n", WithInit.Third);
+    io.printf("%d\n", WithInit.First == WithInit.First);
+
+    io.printf("%d %d\n", MyEnum.len, WithInit.len);
 }
 ```
 test/runnable/simple-array.kan:
@@ -267,7 +553,7 @@ test/runnable/simple-array.kan:
 // 3
 import "io";
 
-extern def malloc(size: i32): *i32;
+extern def malloc(size: usize): *i32;
 extern def free(arr: *i32): void;
 
 def main(): void {
@@ -285,19 +571,254 @@ def main(): void {
     free(arr);
 }
 ```
+test/runnable/break.kan:
+```
+// Outputs:
+// 0
+// 1
+import "io";
+
+def main() {
+    for let i = 0; i < 4; i += 1 {
+        if i == 2 {
+            break;
+        }
+
+        io.printf("%d\n", i);
+    }
+}
+```
+test/runnable/euler3.kan:
+```
+// Outputs:
+// 6857
+import "io";
+
+def isqrt(n: i64): i64 {
+    let res: i64 = 0;
+    let bit: i64 = 4611686018427387904; // 1 << 62
+
+    while bit > n {
+        bit = bit / 4;
+    }
+
+    while bit != 0 {
+        let rb = res + bit;
+
+        if n >= rb {
+            n = n - rb;
+            res = (res / 2) + bit;
+        } else {
+            res = res / 2;
+        }
+
+        bit = bit / 4;
+    }
+
+    return res;
+}
+
+def is_prime(n: i64): bool {
+    if n < 2 {
+        return false;
+    }
+
+    if n < 4 {
+        return false;
+    }
+
+    if n % 2 == 0 {
+        return false;
+    }
+
+    let end = isqrt(n);
+    for let i: i64 = 3; i <= end; i = i + 2 {
+        if n % i == 0 {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+def main() {
+    let n: i64 = 600851475143;
+    let start = isqrt(n);
+
+    for let i: i64 = start; i > 1; i = i - 1 {
+        if n % i == 0 && is_prime(i) {
+            io.printf("%d\n", i);
+            return;
+        }
+    }
+}
+```
+test/runnable/int-cast.kan:
+```
+// Outputs:
+// 2 42
+// 4 42
+// 8 42
+// 2 65
+import "io";
+
+def main() {
+    let i: i64 = 42;
+    let i = i as i32;
+    let i = i as i16;
+
+    io.printf("%d %d\n", sizeof i16, i);
+    io.printf("%d %d\n", sizeof i32, i as i32);
+    io.printf("%d %d\n", sizeof i64, i as i64);
+
+    i = 'A';
+    io.printf("%d %d\n", sizeof i16, i);
+}
+```
+test/runnable/methods.kan:
+```
+// Outputs:
+// hello
+// 1
+// ...
+// constructed
+// 2
+// ...
+// constructed
+// 3
+// 4
+import "io";
+
+type Struct struct {
+    name: string
+}
+
+def (s: Struct) method(i: i32) {
+    io.printf("%s\n", s.name);
+    io.printf("%d\n", i);
+}
+
+type Other struct {}
+
+def (s: *Other) method(i: i32) {
+    io.printf("%d\n", i);
+}
+
+def constructor(): Struct {
+    io.printf("...\n");
+    return Struct {name: "constructed"};
+}
+
+def main() {
+    Struct{name: "hello"}.method(1);
+    constructor().method(2);
+    let s = constructor();
+    s.method(3);
+
+    Other{}.method(4);
+}
+```
+test/runnable/float_operations.kan:
+```
+// Outputs:
+// 1
+// 1
+// 1
+import "io";
+
+def f32_eq(first: f32, second: f32, offset: f32): bool {
+    let diff = first - second;
+    return diff < offset && diff > -offset;
+}
+
+def main() {
+    // 1)
+    let i: i64 = 5;
+    let f = i as f32;
+    io.printf("%d\n", f32_eq(f, 5.0, 0.00001));
+
+    // 2)
+    let f = 0.1;
+    f *= -1.0;
+    io.printf("%d\n", f32_eq(f, -0.1, 0.00001));
+
+    // 3)
+    f = -f;
+    io.printf("%d\n", f32_eq(f, 0.1, 0.00001));
+}
+```
+test/runnable/euler2.kan:
+```
+// Outputs:
+// 4613732
+import "io";
+
+def main() {
+    let a = 0;
+    let b = 1;
+    let sum = 0;
+    while b <= 4000000 {
+        let tmp = b;
+        b = a + b;
+        a = tmp;
+
+        if b % 2 == 0 {
+            sum = sum + b;
+        }
+    }
+
+    io.printf("%d\n", sum);
+}
+```
 test/runnable/void-ptr2ptr-deref.kan:
 ```
 // Outputs:
 // 1
 import "io";
 
-extern def calloc(num: i32, size: i32): *void;
+extern def calloc(num: usize, size: usize): *void;
 
 def main(): void {
     let p: **void = calloc(1, sizeof *void) as **void;
     io.printf("%d\n", *p == null);
 
     delete p;
+}
+```
+test/runnable/defer-loop.kan:
+```
+// Outputs:
+// 0
+// uneven 1
+// 1
+// 2
+// uneven 3
+// 3
+// 4
+// uneven 5
+// 5
+// end
+import "io";
+
+def f() {
+    defer io.printf("end\n");
+    let i = 0;
+    while i < 10 {
+        defer i += 1;
+        defer io.printf("%d\n", i);
+        if i % 2 == 0 {
+            continue;
+        }
+
+        defer io.printf("uneven %d\n", i);
+        if i > 4 {
+            break;
+        }
+    }
+}
+
+def main() {
+    f();
 }
 ```
 test/runnable/float-cmp.kan:
@@ -325,7 +846,7 @@ def main() {
     let num = '9' - '0';
     io.printf("%d\n", num);
 
-    let num: i32 = '0' - '0';
+    let num: i8 = '0' - '0';
     io.printf("%d\n", num);
 }
 ```
@@ -340,6 +861,111 @@ def main(): void {
     Struct { };
 
     let empty = Struct { };
+}
+```
+test/runnable/defer-multiple-return.kan:
+```
+// Outputs:
+// 0
+// >0
+// >1
+// >0
+// >2
+// >1
+// >0
+// 4
+// >1
+// >0
+// 
+// 0
+// 1
+// 0
+// 2
+// 1
+// 0
+// 3
+// 2
+// 1
+// 0
+import "io";
+
+def f(i: i32) {
+    if i > 0 {
+        defer io.printf(">0\n");
+        if i > 1 {
+            defer io.printf(">1\n");
+            if i > 2 {
+                if i == 4 {
+                    io.printf("4\n");
+                    return;
+                }
+                defer io.printf(">2\n");
+                return;
+            }
+            return;
+        }
+        return;
+    }
+    io.printf("0\n");
+}
+
+def g(i: i32) {
+    if i > 4 {
+        return;
+    }
+
+    if i == 0 {
+        return;
+    }
+    defer io.printf("%d\n", 0);
+    if i == 1 {
+        return;
+    }
+    defer io.printf("%d\n", 1);
+    if i == 2 {
+        return;
+    }
+    defer io.printf("%d\n", 2);
+    if i == 3 {
+        return;
+    }
+    defer io.printf("%d\n", 3);
+}
+
+def main() {
+    for let i = 0; i < 5; i += 1 {
+        f(i);
+    }
+    io.printf("\n");
+    for let i = 0; i < 5; i += 1 {
+        g(i);
+    }
+}
+```
+test/runnable/func-ptr-comp.kan:
+```
+// Outputs:
+// 1
+// 0
+// 1
+// 0
+import "io";
+
+def f() {
+
+}
+
+def g() {
+
+}
+
+def main() {
+    io.printf("%d\n", &f == &f);
+    io.printf("%d\n", &f == &g);
+    let f2 = &f;
+    io.printf("%d\n", &f == f2);
+    let g2 = &g;
+    io.printf("%d\n", f2 == g2);
 }
 ```
 test/runnable/assign-assign.kan:
@@ -398,6 +1024,30 @@ def main(): i32 {
     return 0;
 }
 ```
+test/runnable/defer-return.kan:
+```
+// Outputs:
+// end
+// 1
+// even
+// 2
+import "io";
+
+def f(i: i32) {
+    defer io.printf("%d\n", i);
+    if i % 2 == 0 {
+        defer io.printf("even\n");
+        return;
+    }
+
+    io.printf("end\n");
+}
+
+def main() {
+    f(1);
+    f(2);
+}
+```
 test/runnable/ptr-arith.kan:
 ```
 // Outputs:
@@ -429,11 +1079,11 @@ import "io";
 
 def main(): void {
     let i = 100;
-    for let i = 0; i < 3; i = i + 1 {
+    for let i = 0; i < 3; i += 1 {
         io.printf("%d", i+1);
     }
     io.printf("\n");
-    for let i = 3; i > 0; i = i - 1 {
+    for let i = 3; i > 0; i -= 1 {
         io.printf("%d", i);
     }
     io.printf("\n");
@@ -535,6 +1185,33 @@ def main(): i32 {
     return p.age;
 }
 ```
+test/runnable/loops.kan:
+```
+// Outputs:
+// 3
+// 1
+import "io";
+
+def main() {
+    let j = 0;
+    while j < 3 {
+        j += 1;
+        continue;
+        break;
+        io.printf("test\n");
+    }
+    io.printf("%d\n", j);
+
+    j = 0;
+    while j < 3 {
+        j += 1;
+        break;
+        continue;
+        io.printf("test\n");
+    }
+    io.printf("%d\n", j);
+}
+```
 test/runnable/ref-op-operator.kan:
 ```
 // Outputs:
@@ -582,6 +1259,20 @@ def test(i: *i32): *i32 {
     return i;
 }
 ```
+test/runnable/defer-simple.kan:
+```
+// Outputs:
+// 0
+// 1
+// 2
+import "io";
+
+def main() {
+    io.printf("%d\n", 0);
+    defer io.printf("%d\n", 2);
+    io.printf("%d\n", 1);
+}
+```
 test/runnable/helloworld.kan:
 ```
 // Outputs:
@@ -590,6 +1281,26 @@ import "io";
 
 def main(): void {
     io.printf("Hello World\n");
+}
+```
+test/runnable/bit-assign.kan:
+```
+// Outputs:
+// 1
+// 3
+// 0
+// 2
+import "io";
+
+def main() {
+    let i = 1 & 3;
+    io.printf("%d\n", i);
+    let i = 1 | 3;
+    io.printf("%d\n", i);
+    i &= 8;
+    io.printf("%d\n", i);
+    i |= 2;
+    io.printf("%d\n", i);
 }
 ```
 test/runnable/short-circuit.kan:
@@ -654,6 +1365,48 @@ def main() {
     io.printf("%d\n", b);
 }
 ```
+test/runnable/assign.kan:
+```
+// Outputs:
+// 6
+// 12
+// 6
+// 3
+// 1
+// 2 2
+import "io";
+
+def main() {
+    let x = 5;
+
+    io.printf("%d\n", x += 1);
+    io.printf("%d\n", x *= 2);
+    io.printf("%d\n", x /= 2);
+    io.printf("%d\n", x -= 3);
+    io.printf("%d\n", x %= 2);
+
+    let y = x += 1;
+    io.printf("%d %d\n", y, x);
+}
+```
+test/runnable/string-i8-convert.kan:
+```
+// Outputs:
+// tes
+import "io";
+
+def cut_end(s: string): *i8 {
+    *(s + 3) = '\0';
+    return s;
+}
+
+def main() {
+    let s = "test";
+    let s: *i8 = s;
+
+    io.printf("%s\n", cut_end(s));
+}
+```
 test/runnable/escape-seq.kan:
 ```
 // Outputs:
@@ -695,6 +1448,24 @@ def main() {
     io.printf("%d\n", fib(12));
 }
 ```
+test/runnable/branchless.kan:
+```
+// Outputs:
+// HELLO WORLD
+import "io";
+
+def to_upper(s: string, len: usize): string {
+    for let i: usize = 0; i < len; i += 1 {
+        let c = *(s + i);
+        *(s + i) = c - 32 * ((c >= 'a' && c <= 'z') as i8);
+    }
+    return s;
+}
+
+def main() {
+    io.printf("%s\n", to_upper("hello WORLD", 11));
+}
+```
 test/runnable/param-assign.kan:
 ```
 // Outputs:
@@ -713,6 +1484,15 @@ def main(): void {
     io.printf("%d\n", i);
 }
 ```
+test/runnable/return.kan:
+```
+// Outputs:
 
-
-
+def main(argc: i32, argv: *string): i32 {
+    if argc % 2 == 0 {
+        return 0;
+    } else {
+        return 1;
+    }
+}
+```
