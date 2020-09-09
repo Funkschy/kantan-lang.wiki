@@ -215,6 +215,136 @@ def main(): void {
     free(a);
 }
 ```
+test/runnable/delegates.kan:
+```
+// Outputs:
+// HELLO
+// hello
+// 1
+// hello 2
+import "io";
+
+extern def strlen(s: string): usize;
+
+def map(s: string, mapper: CharMapper): string {
+    let len = strlen(s);
+    for let i: usize = 0; i < len; i += 1 {
+        *(s + i) = mapper(*(s + i));
+    }
+    return s;
+}
+
+def to_upper(c: i8): i8 {
+    return c - 32 * ((c >= 'a' && c <= 'z') as i8);
+}
+
+type Kek struct {
+}
+
+def (k: Kek) k1() {}
+def k2(k: Kek) {}
+
+def main() {
+    let mptr = &Kek.k1;
+    mptr = &k2;
+
+    let s: [6]i8 = "hello";
+    io.printf("%s\n", map(&s[0], &to_upper));
+
+    let s: [6]i8 = "HELLO";
+    io.printf("%s\n", map(&s[0], &to_lower));
+
+    let cb1 = CallbackData { id: 1, cb: &CallbackData.print };
+    let cb2 = CallbackData { id: 2, cb: &CallbackData.print_with_hello };
+
+    cb1.cb(&cb1);
+    cb2.cb(&cb2);
+}
+
+def to_lower(c: i8): i8 {
+    return c + 32 * ((c >= 'A' && c <= 'Z') as i8);
+}
+
+delegate def CharMapper(c: i8): i8;
+
+def (cb: *CallbackData) print() {
+    io.printf("%d\n", cb.id);
+}
+
+def (cb: *CallbackData) print_with_hello() {
+    io.printf("hello %d\n", cb.id);
+}
+
+delegate def Callback(data: *CallbackData);
+
+type CallbackData struct {
+    id: i32,
+    cb: Callback
+}
+```
+test/runnable/dispatch-table.kan:
+```
+// Outputs:
+// My favorite toy is a ball
+// My favorite food are mice
+import "io";
+
+type AnimalKind enum {
+    Dog, Cat
+}
+
+type Animal struct {
+    kind: AnimalKind
+}
+
+def (a: *Animal) greet(table: [2]Greeter) {
+    table[a.kind as i32](a);
+}
+
+delegate def Greeter(a: *Animal);
+
+
+type Dog struct {
+    animal: Animal,
+    fav_toy: string
+}
+
+def dog(): Dog {
+    return Dog { animal: Animal { kind: AnimalKind.Dog }, fav_toy: "ball" };
+}
+
+def (d: *Dog) greet() {
+    io.printf("My favorite toy is a %s\n", d.fav_toy);
+}
+
+type Cat struct {
+    animal: Animal,
+    fav_food: string
+}
+
+def cat(): Cat {
+    return Cat { animal: Animal { kind: AnimalKind.Cat }, fav_food: "mice" };
+}
+
+def (c: *Cat) greet() {
+    io.printf("My favorite food are %s\n", c.fav_food);
+}
+
+def main() {
+    let dispatch_table: [2]Greeter = undefined;
+    dispatch_table[0] = &Dog.greet as Greeter;
+    dispatch_table[1] = &Cat.greet as Greeter;
+
+    let dog = dog();
+    let cat = cat();
+
+    let dog = &dog as *Animal;
+    let cat = &cat as *Animal;
+
+    dog.greet(dispatch_table);
+    cat.greet(dispatch_table);
+}
+```
 test/runnable/for-scope.kan:
 ```
 // Outputs:
@@ -228,6 +358,53 @@ def main() {
         let i = 4;
         io.printf("%d\n", i);
     }
+}
+```
+test/runnable/array-field-access.kan:
+```
+// Outputs:
+// 4
+// 5
+// 6
+// 4
+// 1
+// 1
+// 4
+// 5
+// 6
+import "io";
+
+type Type struct {
+    i: i32
+}
+
+type Other struct {
+    t: Type
+}
+
+def main() {
+    let a: [2]Type = undefined;
+    a[0] = Type { i: 42 };
+    a[1].i = (a[0].i = 4) + 1;
+    io.printf("%d\n", a[0].i);
+    io.printf("%d\n", a[1].i);
+    a[1].i += 1;
+    io.printf("%d\n", a[1].i);
+
+    let o: [2]Other = undefined;
+    o[0].t = a[0];
+    io.printf("%d\n", o[0].t.i);
+    o[1].t.i = o[0].t.i = 1;
+    io.printf("%d\n", o[0].t.i);
+    io.printf("%d\n", o[1].t.i);
+
+    let a: [2][2]Type = undefined;
+    a[0][0] = Type { i: 42 };
+    a[0][1].i = (a[0][0].i = 4) + 1;
+    io.printf("%d\n", a[0][0].i);
+    io.printf("%d\n", a[0][1].i);
+    a[0][1].i += 1;
+    io.printf("%d\n", a[0][1].i);
 }
 ```
 test/runnable/continue.kan:
@@ -265,6 +442,82 @@ def main() {
         }
     }
 }
+```
+test/runnable/array-index.kan:
+```
+// Outputs:
+// a
+// b
+// 0
+// 1
+// 2
+// 3
+// 20
+// 10
+// 1
+// 2
+// 3
+// 4
+import "io";
+
+extern def malloc(size: usize): *void;
+
+def main() {
+    let arr = malloc(5 * 5 * sizeof string) as **string;
+    defer delete arr;
+
+    let a: [2][2]i8 = undefined;
+    a[0][0] = 'a';
+    io.printf("%c\n", a[0][0]);
+
+    let b: [2]i8 = undefined;
+    b[0] = 'b';
+    io.printf("%c\n", b[0]);
+
+    for let i = 0; i < 2; i += 1 {
+        for let j = 0; j < 2; j += 1 {
+            a[i][j] = (i * 2 + j) as i8;
+        }
+    }
+    for let i = 0; i < 2; i += 1 {
+        for let j = 0; j < 2; j += 1 {
+            io.printf("%d\n", a[i][j] as i32);
+        }
+    }
+
+    let test = Test { i: undefined };
+    test.i[0] = 10;
+    test.i[1] = 20;
+
+    let p = &test;
+    io.printf("%d\n", (*p).i[1]);
+
+    let arr: [2]*Test = undefined;
+    arr[0] = arr[1] = p;
+
+    io.printf("%d\n", (*arr[0]).i[0]);
+
+    let nums: [1][1]i32 = undefined;
+    nums[0][0] = 1;
+    io.printf("%d\n", nums[0][0]);
+
+    let i = &nums[0][0];
+    *i = 2;
+    io.printf("%d\n", nums[0][0]);
+
+    let p: *[1]i32 = &nums[0];
+    p[0][0] = 3;
+    io.printf("%d\n", nums[0][0]);
+
+    let p = &nums;
+    p[0][0][0] = 4;
+    io.printf("%d\n", nums[0][0]);
+}
+
+type Test struct {
+    i: [2]i32
+}
+
 ```
 test/runnable/defer-correct-var-scope.kan:
 ```
@@ -438,6 +691,50 @@ def main() {
     let s = Struct { i: 42 };
     io.printf("%d\n", s.i /= 2);
     io.printf("%d\n", s.i %= 2);
+}
+```
+test/runnable/union-struct.kan:
+```
+// Outputs:
+// 42
+// hello
+import "io";
+
+type Union union {
+    one: Struct1, two: Struct2
+}
+
+type Tag enum {
+    One, Two
+}
+
+type Struct1 struct {
+    i: i32
+}
+
+type Struct2 struct {
+    s: string
+}
+
+type Data struct {
+    tag: Tag,
+    inner: Union
+}
+
+def one(i: i32): Data {
+    return Data {
+        tag: Tag.One,
+        inner: Union { one: Struct1 { i: i } }
+    };
+}
+
+def main() {
+    let first = one(42);
+    io.printf("%d\n", first.inner.one.i);
+
+    first.tag = Tag.Two;
+    first.inner.two = Struct2 { s: "hello" };
+    io.printf("%s\n", first.inner.two.s);
 }
 ```
 test/runnable/euler1.kan:
@@ -651,6 +948,33 @@ def main() {
             return;
         }
     }
+}
+```
+test/runnable/bit-xor-not.kan:
+```
+// Outputs:
+// -2
+// 1
+// 2
+// 0
+// 0
+// 1
+// 0
+// 1
+import "io";
+
+def main() {
+    io.printf("%d\n", ~1); // -2
+    io.printf("%d\n", ~-2); // 1
+    io.printf("%d\n", 3 ^ 1); // 2
+    io.printf("%d\n", 3 ^ 3); // 0
+    io.printf("%hhx\n", true ^ true); // 0
+    io.printf("%hhx\n", true ^ false); // 1
+    io.printf("%hhx\n", false ^ false); // 0
+
+    let i = 5;
+    i ^= 4;
+    io.printf("%d\n", 1); // 1
 }
 ```
 test/runnable/int-cast.kan:
@@ -1212,6 +1536,22 @@ def main() {
     io.printf("%d\n", j);
 }
 ```
+test/runnable/enum-to-base-cast.kan:
+```
+// Outputs:
+// 1
+// 2
+import "io";
+
+type Test enum { One = 1, Two }
+
+def main() {
+    let test = Test.One;
+    io.printf("%d\n", test as i32);
+    io.printf("%d\n", Test.Two as i32);
+    let test: i32 = Test.One as i32;
+}
+```
 test/runnable/ref-op-operator.kan:
 ```
 // Outputs:
@@ -1301,6 +1641,56 @@ def main() {
     io.printf("%d\n", i);
     i |= 2;
     io.printf("%d\n", i);
+}
+```
+test/runnable/union.kan:
+```
+// Outputs:
+// 42
+// hello
+// 33
+// 2
+// 42
+import "io";
+
+type Test union {
+    i: i8,
+    s: string
+}
+
+type Same union {
+    i: i32,
+    j: i32
+}
+
+def main() {
+    let t = Test { i: 42 };
+    io.printf("%d\n", t.i);
+    t = Test { s: "hello" };
+    io.printf("%s\n", t.s);
+
+    t.i = 33;
+    io.printf("%d\n", t.i);
+
+    let p = &t.i;
+    *p = 2;
+    io.printf("%d\n", *p);
+
+    let same = Same { i: 42 };
+    io.printf("%d\n", same.j);
+}
+
+```
+test/runnable/ptr-plus-eq.kan:
+```
+// Outputs:
+// est
+import "io";
+
+def main() {
+    let test = "test";
+    test += 1;
+    io.printf("%s\n", test);
 }
 ```
 test/runnable/short-circuit.kan:
@@ -1396,12 +1786,13 @@ test/runnable/string-i8-convert.kan:
 import "io";
 
 def cut_end(s: string): *i8 {
-    *(s + 3) = '\0';
+    s[3] = '\0';
     return s;
 }
 
 def main() {
-    let s = "test";
+    let s: [5]i8 = "test";
+    let s: string = &s[0];
     let s: *i8 = s;
 
     io.printf("%s\n", cut_end(s));
@@ -1463,7 +1854,8 @@ def to_upper(s: string, len: usize): string {
 }
 
 def main() {
-    io.printf("%s\n", to_upper("hello WORLD", 11));
+    let s: [12]i8 = "hello WORLD";
+    io.printf("%s\n", to_upper(&s[0], 11));
 }
 ```
 test/runnable/param-assign.kan:
@@ -1495,4 +1887,27 @@ def main(argc: i32, argv: *string): i32 {
         return 1;
     }
 }
+```
+test/runnable/array-size.kan:
+```
+// Outputs:
+// 8
+// 24
+// 16
+// 96
+// 48
+import "io";
+
+def main() {
+    io.printf("%ld\n", sizeof *[3]*[4]**Struct);
+    io.printf("%ld\n", sizeof [3]*[4]**Struct);
+    io.printf("%ld\n", sizeof [2]*[4]**Struct);
+    io.printf("%ld\n", sizeof [3][4]**Struct);
+    io.printf("%ld\n", sizeof [3][4]Struct);
+}
+
+type Struct struct {
+    i: i32
+}
+
 ```
